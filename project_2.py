@@ -2,12 +2,8 @@
 # Date: 11/15/2026
 # Program Name: Project 2 - Feature Reduction
 # Purpose: This program
-# Primary source (data package): Forina, M. et al., PARVUS — An Extendible Package for Data Exploration, Classification and Correlation, Institute of Pharmaceutical and Food Analysis and Technologies, Genoa, Italy.
-# Contributors / contacts: Stefan Aeberhard (stefan@coral.cs.jcu.edu.au); Riccardo Leardi (attribute list contributor)
+# Primary source: Forina, M. et al., PARVUS — An Extendible Package for Data Exploration, Classification and Correlation, Institute of Pharmaceutical and Food Analysis and Technologies, Genoa, Italy.
 # Date of original collection: July 1991
-
-#MENOTES: All features are continuous and there are no missing values
-# Some features are know to correlate, you need to examine pairwise correlations
 
 import pandas as pd
 import numpy as np
@@ -37,7 +33,5 @@ def main():
     }, inplace=True)
 
     print(wine_df.info())
-
-    wine_df['wine_class'].unique()
 
 main()
