@@ -1,3 +1,15 @@
+# ---
+# jupyter:
+#   jupytext:
+#     cell_metadata_filter: -all
+#     formats: ipynb,py:light
+#     text_representation:
+#       extension: .py
+#       format_name: light
+#       format_version: '1.5'
+#       jupytext_version: 1.19.6
+# ---
+
 """
 Program: Project 2 - Feature Reduction (Python)
 Purpose: Use PCA to help mitigate issues of multicollinearity and improve interpretability by removing redudant features. This will help increase the predictive power of the model. The dataset contains the results of chemical analysis on wines grown in the same region in Italy but derived from 3 different cultivars.
