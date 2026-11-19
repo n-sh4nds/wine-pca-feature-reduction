@@ -47,7 +47,7 @@ def main():
     print(corr_matrix.round(2)) # print each coefficient in matrix
 
     print("\nMost Correlated Pairs of Features:")
-    print(corr_matrix.stack()[corr_matrix.stack() >= 0.70].round(2)) # print feature pairs from corr_matrix that are greater than 0.70
+    print(corr_matrix.stack()[(corr_matrix.stack() >= abs(0.70)) & (corr_matrix.stack() < 1.00)].round(2)) # print feature pairs from corr_matrix that have an absolute value of 0.70 or greater and are less than 1.00
 
     corr_heatmap = sns.heatmap( # create heatmap to visually display the correlation between features
         corr_matrix,
@@ -85,7 +85,7 @@ def main():
     principal_comp = pca01.fit_transform(predictors_scaled)
 
     print("\nComponents with Eigenvalues Greater Than 1:")
-    for i, eig in enumerate(pca01.explained_variance_): # show components with eigenvalues >= 1.00
+    for i, eig in enumerate(pca01.explained_variance_, start=1): # show components with eigenvalues >= 1.00
         if eig >= 1.00:
             print(f"Component {i}: Eigenvalue = {eig:.2f}")
 
@@ -119,13 +119,13 @@ def main():
     )
 
     loadings_df = pd.DataFrame( # create dataframe of loadings (rows are features, columns are components)
-            loadings.round(2),
+            loadings,
             index=predictors_df.columns,
             columns=["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13"]
         )
 
     print("\nLoadings Table:")
-    print(loadings_df) # print loadings to show weights of features in each component
+    print(loadings_df.round(2)) # print loadings to show weights of features in each component
 
 
     # VARIMAX ROTATION
@@ -135,7 +135,7 @@ def main():
     rotated_loadings = rotator.fit_transform(top_components)
 
     rotated_loadings_df = pd.DataFrame( # place rotated loadings inside a dataframe
-        rotated_loadings,
+        rotated_loadings.round(2),
         index=predictors_df.columns, # let rows represent features
         columns=["RC1", "RC2", "RC3", "RC4"] # let columns represent the rotated components
     )
@@ -158,11 +158,14 @@ def main():
 
 
     # FEATURE REDUCTION
-    removed_features = ["flavanoids", "od_ratio", "magnesium", "nonflavanoid_phenols", "color_intensity"]
+    print("\n\nPCA was used after standardizing all 13 predictors. PCA was used to examine how the original variables contribute to the major components. Combined with the correlation results, this showed that flavanoids and od_ratio contained overlapping information with total_phenols. Therefore, total_phenols was retained as the representative feature, while flavanoids and od_ratio were removed. The scree plot and cumulative variance showed that four components explain at least 70% of the total variance. The strongest relevant correlations in the dataset are total_phenols, flavanoids, and od_ratio. This shows that these features provide overlapping information, so to reduce overfitting, I will keep total_phenols and remove the other 2 features in order to minimize redundancy and preserve interpretability. The final set of features removes flavanoids and od_ratio.")
+
+    removed_features = ["flavanoids", "od_ratio"]
 
     reduced_predictors = predictors_df.drop(columns=removed_features)
 
     print("\nFeatures Kept After Feature Reduction:")
     print(reduced_predictors.columns.tolist())
+    print("\n")
 
 main()
