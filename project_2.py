@@ -47,7 +47,7 @@ def main():
     print(corr_matrix.round(2)) # print each coefficient in matrix
 
     print("\nMost Correlated Pairs of Features:")
-    print(corr_matrix.stack()[(corr_matrix.stack() >= abs(0.70)) & (corr_matrix.stack() < 1.00)].round(2)) # print feature pairs from corr_matrix that have an absolute value of 0.70 or greater and are less than 1.00
+    print(corr_matrix.stack()[(corr_matrix.stack().abs() >= 0.70) & (corr_matrix.stack().abs() < 1.00)].round(2)) # print feature pairs from corr_matrix that have an absolute value of 0.70 or greater and are less than 1.00
 
     corr_heatmap = sns.heatmap( # create heatmap to visually display the correlation between features
         corr_matrix,
@@ -156,15 +156,21 @@ def main():
             if value <= -0.70: # strong negative loading
                 print(f"{row:<25} {column:<5} {value:>5.2f} {'Negative Correlation':>25}")
 
+    print("\nWeakest Feature-Component Associations After Varimax Rotation:")
+    for row in varimax_loadings.index: # create for loop to get every feature of all 4 chosen components
+        for column in varimax_loadings.columns:
+            value = varimax_loadings.at[row, column]
+
+            if (value <= 0.30) & (value > 0) | (value >= -0.30) & (value < 0):
+                print(f"{row:<25} {column:<5} {value:>5.2f}")
+
 
     # FEATURE REDUCTION
-    print("\n\nPCA was used after standardizing all 13 predictors. PCA was used to examine how the original variables contribute to the major components. Combined with the correlation results, this showed that flavanoids and od_ratio contained overlapping information with total_phenols. Therefore, total_phenols was retained as the representative feature, while flavanoids and od_ratio were removed. The scree plot and cumulative variance showed that four components explain at least 70% of the total variance. The strongest relevant correlations in the dataset are total_phenols, flavanoids, and od_ratio. This shows that these features provide overlapping information, so to reduce overfitting, I will keep total_phenols and remove the other 2 features in order to minimize redundancy and preserve interpretability. The final set of features removes flavanoids and od_ratio.")
+    removed_features = ["flavanoids", "od_ratio", "color_intensity", "magnesium_level", "nonflavanoid_phenols"]
 
-    removed_features = ["flavanoids", "od_ratio"]
+    reduced_predictors = predictors_df.drop(columns=removed_features) # remove highly correlated features
 
-    reduced_predictors = predictors_df.drop(columns=removed_features)
-
-    print("\nFeatures Kept After Feature Reduction:")
+    print("\nFeatures Retained for Modeling:")
     print(reduced_predictors.columns.tolist())
     print("\n")
 
