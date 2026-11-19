@@ -1,5 +1,7 @@
-# Program: Project 2 - Feature Reduction (Python)
-# Purpose: Use PCA to help mitigate issues of multicollinearity and improve interpretability by removing redudant features. This will help increase the predictive power of the model. The dataset contains the results of chemical analysis on wines grown in the same region in Italy but derived from 3 different cultivars.
+"""
+Program: Project 2 - Feature Reduction (Python)
+Purpose: Use PCA to help mitigate issues of multicollinearity and improve interpretability by removing redudant features. This will help increase the predictive power of the model. The dataset contains the results of chemical analysis on wines grown in the same region in Italy but derived from 3 different cultivars.
+"""
 
 import numpy as np
 import pandas as pd
@@ -30,85 +32,137 @@ def main():
         'Proline': 'proline_level',
     }, inplace=True)
 
-    print("\n Dataset Summary")
+    print("\n Original Dataset Summary:")
     print(wine_df.info()) # print column titles, value counts, and datatypes of features
 
 
-    # PEARSON'S CORRELATION COEFFICIENTS
-    predictors = wine_df.drop(columns=["wine_class"]) # create new dataframe without the class identifier column
-    corr_matrix = predictors.corr() # calculate correlation between features in dataframe
+    # HIGHLY CORRELATED PAIRS
+    predictors_df = wine_df.drop(columns=["wine_class"]) # create new dataframe without the class identifier column
+    corr_matrix = predictors_df.corr() # calculate correlation between features in dataframe
     # r=1 indicates perfect positive
     # r=0 indicates no correlation
     # r=-1 indicates perfect negative
 
     print("\nPearson's Correlation Coefficients:")
-    print(corr_matrix.round(2)) # print each coefficient in matrix (rounded to 2 decimal places)
+    print(corr_matrix.round(2)) # print each coefficient in matrix
 
-    wine_heatmap = sns.heatmap( # create heatmap showing correlation between features
+    print("\nMost Correlated Pairs of Features:")
+    print(corr_matrix.stack()[corr_matrix.stack() >= 0.70].round(2)) # print feature pairs from corr_matrix that are greater than 0.70
+
+    corr_heatmap = sns.heatmap( # create heatmap to visually display the correlation between features
         corr_matrix,
         linewidths = 0.5,
+        annot=True,
+        fmt=".2f",
         cmap = "RdPu",
+        annot_kws={"size":7},
+        cbar_kws={"label": "Pearson's Correlation Coefficients"}
     )
-
     plt.title("Highly Correlated Features Heatmap")
     plt.tight_layout()
     plt.show() # print heatmap
 
-    strong_corr_features = predictors[ # select the strongest correlated features for a scatter matrix
-        ["alcohol", "total_phenols", "flavanoids", "od_ratio"]
+    strong_corr_features = predictors_df[ # select the strongest correlated features for a scatter matrix
+            ["flavanoids", "total_phenols", "od_ratio"]
     ]
 
-    scatter_matrix = pd.plotting.scatter_matrix( # create scatter matrix to identify multicollinearity
+    scatter_matrix = pd.plotting.scatter_matrix( # create scatter matrix of strongest correlated features
         strong_corr_features,
         diagonal="hist",
         color="purple",
         hist_kwds={"color": "purple"}
     )
-
     plt.suptitle("Multicollinearity Scatter Matrix") # add centered super title over entire scatter matrix
     plt.tight_layout()
-    plt.show() # print scatter matrix
+    plt.show() # print scatter matrix to visually check the strongest redundant features
 
 
     # PRINCIPAL COMPONENT ANALYSIS (PCA)
-    scaler = StandardScaler() # standardize numeric features in predictors
-    predictors_scaled = scaler.fit_transform(predictors)
+    scaler = StandardScaler() # standardize the numeric features
+    predictors_scaled = scaler.fit_transform(predictors_df)
 
     pca01 = PCA(n_components=13) # run principal PCA with all 13 features
     principal_comp = pca01.fit_transform(predictors_scaled)
 
+    print("\nComponents with Eigenvalues Greater Than 1:")
+    for i, eig in enumerate(pca01.explained_variance_): # show components with eigenvalues >= 1.00
+        if eig >= 1.00:
+            print(f"Component {i}: Eigenvalue = {eig:.2f}")
+
+    plt.plot( # create scree plot to determine how many principal components to keep
+        range(1, len(pca01.explained_variance_) + 1),
+        pca01.explained_variance_,
+        color="mediumvioletred",
+        marker="o"
+    )
+    plt.axhline(y=1, color='magenta', linestyle='--') # create horizontal line at x=1
+    plt.title("Plot of Eigenvalues")
+    plt.xlabel("Component")
+    plt.ylabel("Value")
+    plt.show() # show eigenvalue plot for a visual representation of how much variance each component holds
+
     # calculate cumulative variance explained by the first (k) principal components
-    variance = np.cumsum( # each component's variance contribution is added to that before it, C(k) = r₁ + r₂ + ... + rₖ
+    cumulative_variance = np.cumsum( # each component's variance contribution is added to that before it, C(k) = r₁ + r₂ + ... + rₖ
         pca01.explained_variance_ratio_
     )
 
     print("\nCumulative Explained Variance:")
-    for component, variance in enumerate(variance, start=1):
-        print(f"\nComponents 1-{component}: {variance:.2%}") # print cumulative proportions of total variance explained (2 decimals)
+    for component, variance in enumerate(cumulative_variance, start=1):
+        print(f"Components 1-{component}: {variance:.2%}") # print cumulative proportions of total variance explained
 
-    pca02 = PCA(n_components=8) # run final PCA with only 8 components (8 components explain 92.01% of total variance)
+    components_70 = np.argmax(cumulative_variance >= 0.70) + 1 # determine how many components are needed for 70% variance
+    print(f"\nComponents needed for at least 70% variance: {components_70}")
 
-    pca_scores = pca02.fit_transform(predictors_scaled) # fit PCA model to standardized data and transform it into 8 components
-
-    loadings = ( # create loadings to measure feature relationships with components
-        pca02.components_.T # transpose component table so rows represent features and columns represent components
-        * np.sqrt(pca02.explained_variance_) # multiply PCA component weights by component's SD to convert values into loadings
+    loadings = ( # calculate loadings to measure feature relationships with components
+        pca01.components_.T # transpose component table so rows represent features and columns represent components
+        * np.sqrt(pca01.explained_variance_) # multiply PCA component weights by component's SD to convert values into loadings
     )
+
+    loadings_df = pd.DataFrame( # create dataframe of loadings (rows are features, columns are components)
+            loadings.round(2),
+            index=predictors_df.columns,
+            columns=["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13"]
+        )
+
+    print("\nLoadings Table:")
+    print(loadings_df) # print loadings to show weights of features in each component
 
 
     # VARIMAX ROTATION
-    rotator = Rotator(method="varimax") # create a varimax rotator to make variable loading's high on one factor only
-    rotated_loadings = rotator.fit_transform(loadings)
+    top_components = loadings_df[['C1', 'C2', 'C3', 'C4']] # create dataframe of components chosen for varimax rotation
+
+    rotator = Rotator(method="varimax") # create varimax rotator to find what features clearly belong to each component
+    rotated_loadings = rotator.fit_transform(top_components)
 
     rotated_loadings_df = pd.DataFrame( # place rotated loadings inside a dataframe
         rotated_loadings,
-        index=predictors.columns, # label rows with original features
-        columns=["RC1", "RC2", "RC3", "RC4", "RC5", "RC6", "RC7", "RC8"] # label columns with rotated components
+        index=predictors_df.columns, # let rows represent features
+        columns=["RC1", "RC2", "RC3", "RC4"] # let columns represent the rotated components
     )
 
-    print("\n Varimax Rotation:")
-    print(rotated_loadings_df.round(2)) # print loadings for each rotated component rounded to 2 decimals
-    # |loading| >= 0.70 indicates a large loading which means the feature contributes greatly
+    varimax_loadings = rotated_loadings_df.round(2)
+    print("\n Varimax Rotation Loadings Table:")
+    print(varimax_loadings) # print loadings for each rotated component rounded to 2 decimals
+    # |loading| >= 0.70 indicates a large loading which means the feature contributes greatly to the component
     # loading < 0 indicates an inverse relationship between the feature and the rotated component
+
+    print("\nStrongest Feature-Component Associations After Varimax Rotation:")
+    for row in varimax_loadings.index: # create for loop to get every feature of all 4 chosen components
+        for column in varimax_loadings.columns:
+            value = varimax_loadings.at[row, column]
+
+            if value >= 0.70: # strong positive loading
+                print(f"{row:<25} {column:<5} {value:>5.2f} {'Positive Correlation':>25}")
+            if value <= -0.70: # strong negative loading
+                print(f"{row:<25} {column:<5} {value:>5.2f} {'Negative Correlation':>25}")
+
+
+    # FEATURE REDUCTION
+    removed_features = ["flavanoids", "od_ratio", "magnesium", "nonflavanoid_phenols", "color_intensity"]
+
+    reduced_predictors = predictors_df.drop(columns=removed_features)
+
+    print("\nFeatures Kept After Feature Reduction:")
+    print(reduced_predictors.columns.tolist())
 
 main()
