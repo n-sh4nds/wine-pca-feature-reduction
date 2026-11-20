@@ -1,14 +1,3 @@
-# ---
-# jupyter:
-#   jupytext:
-#     cell_metadata_filter: -all
-#     formats: ipynb,py:light
-#     text_representation:
-#       extension: .py
-#       format_name: light
-#       format_version: '1.5'
-#       jupytext_version: 1.19.6
-# ---
 
 """
 Program: Project 2 - Feature Reduction (Python)
@@ -59,7 +48,10 @@ def main():
     print(corr_matrix.round(2)) # print each coefficient in matrix
 
     print("\nMost Correlated Pairs of Features:")
-    print(corr_matrix.stack()[(corr_matrix.stack().abs() >= 0.70) & (corr_matrix.stack().abs() < 1.00)].round(2)) # print feature pairs from corr_matrix that have an absolute value of 0.70 or greater and are less than 1.00
+    corr_features = corr_matrix.stack()[(corr_matrix.stack().abs() >= 0.70) & (corr_matrix.stack().abs() < 1.00)].round(2)
+    print(corr_features) # print feature pairs from corr_matrix that have a coefficient with an absolute value between 0.70 and 1.00
+
+    strong_corr_features = pd.unique(corr_features.index.to_frame(index=False).stack()) # group all the strongest correlated features by name
 
     corr_heatmap = sns.heatmap( # create heatmap to visually display the correlation between features
         corr_matrix,
@@ -74,12 +66,8 @@ def main():
     plt.tight_layout()
     plt.show() # print heatmap
 
-    strong_corr_features = predictors_df[ # select the strongest correlated features for a scatter matrix
-            ["flavanoids", "total_phenols", "od_ratio"]
-    ]
-
     scatter_matrix = pd.plotting.scatter_matrix( # create scatter matrix of strongest correlated features
-        strong_corr_features,
+        predictors_df[strong_corr_features],
         diagonal="hist",
         color="purple",
         hist_kwds={"color": "purple"}
@@ -90,7 +78,7 @@ def main():
 
 
     # PRINCIPAL COMPONENT ANALYSIS (PCA)
-    scaler = StandardScaler() # standardize the numeric features
+    scaler = StandardScaler() # standardize the numeric features to improve interpretability
     predictors_scaled = scaler.fit_transform(predictors_df)
 
     pca01 = PCA(n_components=13) # run principal PCA with all 13 features
@@ -101,7 +89,7 @@ def main():
         if eig >= 1.00:
             print(f"Component {i}: Eigenvalue = {eig:.2f}")
 
-    plt.plot( # create scree plot to determine how many principal components to keep
+    plt.plot( # create scree plot to help determine how many principal components to keep
         range(1, len(pca01.explained_variance_) + 1),
         pca01.explained_variance_,
         color="mediumvioletred",
@@ -111,7 +99,7 @@ def main():
     plt.title("Plot of Eigenvalues")
     plt.xlabel("Component")
     plt.ylabel("Value")
-    plt.show() # show eigenvalue plot for a visual representation of how much variance each component holds
+    plt.show() # show plot of eigenvalues for a visual representation of how much variance each component holds
 
     # calculate cumulative variance explained by the first (k) principal components
     cumulative_variance = np.cumsum( # each component's variance contribution is added to that before it, C(k) = r₁ + r₂ + ... + rₖ
@@ -152,14 +140,14 @@ def main():
         columns=["RC1", "RC2", "RC3", "RC4"] # let columns represent the rotated components
     )
 
-    varimax_loadings = rotated_loadings_df.round(2)
     print("\n Varimax Rotation Loadings Table:")
-    print(varimax_loadings) # print loadings for each rotated component rounded to 2 decimals
+    varimax_loadings = rotated_loadings_df.round(2)
+    print(varimax_loadings) # print loadings for each rotated component rounded to 2 decimal places
     # |loading| >= 0.70 indicates a large loading which means the feature contributes greatly to the component
     # loading < 0 indicates an inverse relationship between the feature and the rotated component
 
     print("\nStrongest Feature-Component Associations After Varimax Rotation:")
-    for row in varimax_loadings.index: # create for loop to get every feature of all 4 chosen components
+    for row in varimax_loadings.index: # create for loop to check every feature of all 4 chosen components
         for column in varimax_loadings.columns:
             value = varimax_loadings.at[row, column]
 
@@ -168,22 +156,26 @@ def main():
             if value <= -0.70: # strong negative loading
                 print(f"{row:<25} {column:<5} {value:>5.2f} {'Negative Correlation':>25}")
 
-    print("\nWeakest Feature-Component Associations After Varimax Rotation:")
-    for row in varimax_loadings.index: # create for loop to get every feature of all 4 chosen components
-        for column in varimax_loadings.columns:
-            value = varimax_loadings.at[row, column]
-
-            if (value <= 0.30) & (value > 0) | (value >= -0.30) & (value < 0):
-                print(f"{row:<25} {column:<5} {value:>5.2f}")
-
 
     # FEATURE REDUCTION
-    removed_features = ["flavanoids", "od_ratio", "color_intensity", "magnesium_level", "nonflavanoid_phenols"]
 
-    reduced_predictors = predictors_df.drop(columns=removed_features) # remove highly correlated features
+    # create lists of the features with the strongest and weakest loadings in components chosen for PCA
+    loading_by_feature = varimax_loadings.abs().max(axis=1)
+    strong_features = loading_by_feature[loading_by_feature >= 0.7].index.tolist()
+    weak_features = loading_by_feature[loading_by_feature < 0.7].index.tolist()
 
-    print("\nFeatures Retained for Modeling:")
-    print(reduced_predictors.columns.tolist())
-    print("\n")
+    # display strongest and weakest features including the feature pairs with strongest correlation
+    print("\nPossible Features to Retain:", strong_features)
+    print("\nPossible Features to Remove:", weak_features, strong_corr_features.tolist())
+
+    # keep feature with the highest variance from group of strongest correlated features
+    selected_strong_corr_feature = predictors_df[strong_corr_features].var().idxmax()
+
+    # extract all highly correlated features then add selected highly correlated feature with highest variance to group of retained features with other strongest features
+    retained_features = [f for f in strong_features if f not in strong_corr_features] + [selected_strong_corr_feature]
+
+    print("\n\nFEATURES SELECTED FOR MODELING:")
+    print(predictors_df[retained_features].columns.tolist())
+    print()
 
 main()
