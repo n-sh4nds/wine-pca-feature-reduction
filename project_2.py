@@ -1,7 +1,7 @@
 
 """
 Program: Project 2 - Feature Reduction (Python)
-Purpose: Use PCA to help mitigate issues of multicollinearity and improve interpretability by removing redudant features. This will help increase the predictive power of the model. The dataset contains the results of chemical analysis on wines grown in the same region in Italy but derived from 3 different cultivars.
+Purpose: Use PCA to help mitigate issues of multicollinearity and improve interpretability by removing redundant features. This will help increase the predictive power of the model. The dataset contains the results of chemical analysis on wines grown in the same region in Italy but derived from 3 different cultivars.
 """
 
 import numpy as np
